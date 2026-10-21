@@ -4,43 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>塭仔圳未來都市決策 - 動態能量條計分器</title>
-  
-  <!-- Tailwind CSS CDN -->
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Tailwind Custom Config for Exhibit Theme -->
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           colors: {
-            exhibit: {
-              bg: '#080c14',
-              card: 'rgba(18, 26, 43, 0.75)',
+            museum: {
+              bg: '#0a0d14',
+              card: 'rgba(18, 24, 38, 0.75)',
               border: 'rgba(255, 255, 255, 0.12)',
-              eco: '#3b82f6',     // Economy Blue
-              env: '#10b981',     // Environment Green
-              mem: '#f59e0b',     // Memory Gold
+              gold: '#f59e0b',
+              emerald: '#10b981',
+              violet: '#a855f7',
+              cyan: '#06b6d4'
             }
           },
           fontFamily: {
-            sans: ['Inter', 'PingFang TC', 'Microsoft JhengHei', 'sans-serif'],
-          },
-          boxShadow: {
-            'glow-eco': '0 0 25px rgba(59, 130, 246, 0.4)',
-            'glow-env': '0 0 25px rgba(16, 185, 129, 0.4)',
-            'glow-mem': '0 0 25px rgba(245, 158, 11, 0.4)',
-            'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.5)',
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
           },
           animation: {
-            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            'shimmer': 'shimmer 2.5s infinite linear',
+            'pulse-glow': 'pulseGlow 3s infinite alternate',
+            'float': 'float 6s ease-in-out infinite',
           },
           keyframes: {
-            shimmer: {
-              '0%': { transform: 'translateX(-100%)' },
-              '100%': { transform: 'translateX(100%)' }
+            pulseGlow: {
+              '0%': { boxShadow: '0 0 15px rgba(245, 158, 11, 0.2)' },
+              '100%': { boxShadow: '0 0 30px rgba(245, 158, 11, 0.6)' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
             }
           }
         }
@@ -48,563 +45,891 @@
     }
   </script>
 
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for Outcome Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2canvas for downloading certificate -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 
   <style>
-    /* Custom Scrollbar & Interactive Smoothness */
     body {
-      background-color: #080c14;
-      background-image: 
-        radial-gradient(at 10% 10%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
-        radial-gradient(at 90% 20%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-        radial-gradient(at 50% 90%, rgba(245, 158, 11, 0.08) 0px, transparent 50%);
-      background-attachment: fixed;
+      background-color: #07090e;
       color: #f3f4f6;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.03) 0%, transparent 60%);
     }
 
-    /* Glassmorphism Effect */
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.7);
+    /* Glassmorphism card */
+    .glass-card {
+      background: rgba(15, 21, 33, 0.75);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
 
-    /* Interactive Glow Option Cards */
-    .option-card {
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    .glass-card-interactive {
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .option-card:hover {
-      transform: translateY(-3px) scale(1.005);
+
+    .glass-card-interactive:hover {
       border-color: rgba(255, 255, 255, 0.3);
-      box-shadow: 0 10px 30px -10px rgba(255, 255, 255, 0.15);
-    }
-    .option-card:active {
-      transform: translateY(1px) scale(0.995);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
 
-    /* Dynamic Bar Glint */
-    .bar-glint {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-      animation: shimmer 2s infinite;
+    .glass-card-selected {
+      background: rgba(26, 35, 56, 0.9);
+      border-color: rgba(245, 158, 11, 0.6) !important;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.25), inset 0 0 15px rgba(245, 158, 11, 0.1) !important;
     }
 
-    /* Fade Transition */
-    .fade-enter {
-      opacity: 0;
-      transform: translateY(15px);
+    /* Dynamic Glow Bars */
+    .energy-bar-fill {
+      transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .fade-enter-active {
-      opacity: 1;
-      transform: translateY(0);
-      transition: opacity 400ms, transform 400ms;
+
+    .glow-gold {
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.8);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
+    }
+    .glow-violet {
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0d14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f293d;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between font-sans antialiased selection:bg-blue-500 selection:text-white">
+<body class="min-h-screen flex flex-col justify-between text-gray-100 antialiased selection:bg-amber-500 selection:text-black">
 
-  <!-- 展場頂部 Header & 動態能量條區域 (Sticky Panel) -->
-  <header class="sticky top-0 z-50 glass-panel border-b border-white/10 shadow-2xl px-4 py-4 md:px-8">
-    <div class="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      
-      <!-- 展場標題與關卡進度 -->
-      <div class="flex items-center justify-between md:justify-start gap-4">
-        <div class="flex items-center space-x-3">
-          <div class="w-3 h-8 bg-blue-500 rounded-full animate-pulse"></div>
-          <div>
-            <h1 class="text-lg md:text-xl font-bold tracking-wider text-white flex items-center gap-2">
-              <span>塭仔圳未來都市決策</span>
-              <span class="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">展場互動版</span>
-            </h1>
-            <p class="text-xs text-gray-400">指標動態能量計分系統</p>
+  <!-- TOP HEADER & EXHIBITION BANNER -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-black/60 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 via-emerald-500 to-purple-600 p-[1px] flex items-center justify-center shadow-lg shadow-amber-500/10">
+          <div class="h-full w-full bg-black/80 rounded-[11px] flex items-center justify-center">
+            <i data-lucide="building-2" class="w-5 h-5 text-amber-400"></i>
           </div>
         </div>
-        
-        <!-- 當前題號標籤 -->
-        <div id="step-badge" class="md:hidden text-xs font-mono font-bold bg-white/10 px-3 py-1 rounded-full text-blue-300 border border-white/10">
-          關卡 1 / 5
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-200 to-amber-200">
+            塭仔圳未來都市決策
+          </h1>
+          <p class="text-xs text-gray-400 tracking-widest uppercase">Exhibition Urban Simulator · Dynamic Indicator Scoreboard</p>
         </div>
       </div>
 
-      <!-- 三大能量指標條 -->
-      <div class="grid grid-cols-3 gap-3 md:w-2/3">
-        
-        <!-- 指標 1: 經濟發展 (Economy) -->
-        <div class="space-y-1">
-          <div class="flex justify-between items-center text-xs font-medium">
-            <span class="text-blue-400 flex items-center gap-1">
-              <i class="fa-solid font-bold fa-chart-line text-[10px]"></i> 經濟發展
-            </span>
-            <span id="score-eco-text" class="font-mono font-bold text-blue-300">0 分 (0%)</span>
-          </div>
-          <div class="relative h-3 w-full bg-gray-900/80 rounded-full overflow-hidden p-0.5 border border-blue-500/20">
-            <div id="bar-eco" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 rounded-full transition-all duration-700 ease-out w-0 relative">
-              <div class="bar-glint"></div>
-            </div>
-          </div>
+      <!-- Action Bar -->
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-1 text-xs text-gray-300">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>關卡進度: <span id="progress-text" class="text-amber-400 font-bold">1 / 5</span></span>
         </div>
-
-        <!-- 指標 2: 環境永續 (Environment) -->
-        <div class="space-y-1">
-          <div class="flex justify-between items-center text-xs font-medium">
-            <span class="text-emerald-400 flex items-center gap-1">
-              <i class="fa-solid fa-leaf text-[10px]"></i> 環境永續
-            </span>
-            <span id="score-env-text" class="font-mono font-bold text-emerald-300">0 分 (0%)</span>
-          </div>
-          <div class="relative h-3 w-full bg-gray-900/80 rounded-full overflow-hidden p-0.5 border border-emerald-500/20">
-            <div id="bar-env" class="h-full bg-gradient-to-r from-emerald-600 to-teal-300 rounded-full transition-all duration-700 ease-out w-0 relative">
-              <div class="bar-glint"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 指標 3: 文化記憶 (Memory) -->
-        <div class="space-y-1">
-          <div class="flex justify-between items-center text-xs font-medium">
-            <span class="text-amber-400 flex items-center gap-1">
-              <i class="fa-solid fa-landmark text-[10px]"></i> 文化記憶
-            </span>
-            <span id="score-mem-text" class="font-mono font-bold text-amber-300">0 分 (0%)</span>
-          </div>
-          <div class="relative h-3 w-full bg-gray-900/80 rounded-full overflow-hidden p-0.5 border border-amber-500/20">
-            <div id="bar-mem" class="h-full bg-gradient-to-r from-amber-600 to-yellow-300 rounded-full transition-all duration-700 ease-out w-0 relative">
-              <div class="bar-glint"></div>
-            </div>
-          </div>
-        </div>
-
+        <button id="reset-btn" onclick="resetQuiz()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white transition-all">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>重置關卡</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- 主內容互動區 -->
-  <main class="flex-grow max-w-4xl w-full mx-auto p-4 md:p-8 flex flex-col justify-center">
-
-    <!-- 測驗卡片容器 -->
-    <div id="quiz-container" class="glass-panel rounded-2xl p-6 md:p-10 shadow-glass border border-white/10 relative overflow-hidden transition-all duration-500">
-      
-      <!-- 關卡進度與核心問題 Header -->
-      <div class="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
-        <span id="question-tag" class="text-xs font-semibold tracking-wider text-blue-400 uppercase bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">
-          第一關：公七公園土地利用與綠地規劃
-        </span>
-        <span id="question-progress" class="hidden md:block text-xs font-mono text-gray-400">
-          STAGE <span class="text-white font-bold">01</span> / 05
-        </span>
-      </div>
-
-      <!-- 題目與核心思考問題 -->
-      <div id="question-content" class="space-y-4 mb-8">
-        <h2 id="question-title" class="text-xl md:text-2xl font-bold text-white tracking-wide leading-relaxed">
-          假設你有機會參與塭仔圳「公七公園」的規劃，你會希望這座公園具備哪些功能？
-        </h2>
-        <div class="p-4 rounded-xl bg-blue-950/30 border border-blue-500/20 flex items-start gap-3">
-          <i class="fa-solid fa-circle-question text-blue-400 mt-1"></i>
-          <p id="question-core" class="text-sm text-blue-200 leading-relaxed">
-            核心問題：如果公七公園的空間與預算有限，你會優先選擇經濟發展、環境永續，還是文化保存？
+  <!-- MAIN CONTAINER WITH DASHBOARD & STAGES -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-grow w-full">
+    
+    <!-- TOP NOTIFICATION / EXHIBITION INTRO -->
+    <div class="mb-6 rounded-2xl glass-card p-4 sm:p-5 relative overflow-hidden border-amber-500/20">
+      <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="flex items-start gap-3">
+        <div class="p-2 bg-amber-500/10 border border-amber-500/20 rounded-xl shrink-0 mt-0.5">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-semibold text-amber-300 tracking-wide uppercase">展場互動體驗說明</h2>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1 leading-relaxed">
+            歡迎來到「塭仔圳未來都市決策」。您將透過五道核心關卡，模擬為新北市塭仔圳重劃區做出發展方向決策。
+            每項決定將即時驅動右方/上方三大能量指標（經濟發展、環境永續、文化記憶），最終生成專屬於您的未來城市模型畫像。
           </p>
         </div>
       </div>
-
-      <!-- 選項列表區 -->
-      <div id="options-container" class="grid grid-cols-1 gap-4">
-        <!-- 動態渲染選項卡片 -->
-      </div>
     </div>
 
-    <!-- 結局展示區 (預設隱藏) -->
-    <div id="result-container" class="hidden glass-panel rounded-3xl p-6 md:p-10 shadow-2xl border border-white/20 relative overflow-hidden text-center space-y-8 animate-fade-in">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       
-      <!-- 背景光華 -->
-      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="space-y-3">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-blue-300 text-xs font-mono tracking-widest border border-white/10 uppercase">
-          <i class="fa-solid fa-award"></i> 決策分析完成
+      <!-- STAGE QUESTION PANEL (LEFT - 7/12) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- STEP INDICATOR BAR -->
+        <div class="flex items-center justify-between gap-1 sm:gap-2">
+          <template id="step-dot-template">
+            <div class="flex-1 h-1.5 rounded-full bg-white/10 transition-all duration-500"></div>
+          </template>
+          <div id="step-dots-container" class="w-full flex gap-2"></div>
         </div>
-        <h2 class="text-2xl md:text-4xl font-extrabold text-white tracking-wider">
-          你的塭仔圳未來城市結局
-        </h2>
-        <p class="text-sm text-gray-400 max-w-lg mx-auto">
-          依據你在五道決策關卡中的選擇，系統為您演算出最符合您價值的城市發展藍圖：
-        </p>
+
+        <!-- MAIN QUESTION CARD CONTAINER -->
+        <div id="question-container" class="glass-card rounded-2xl p-5 sm:p-7 relative transition-all duration-300">
+          <!-- Content populated via JS -->
+        </div>
+
+        <!-- NAVIGATION FOOTER -->
+        <div class="flex items-center justify-between pt-2">
+          <button id="prev-btn" onclick="navigateQuestion(-1)" class="opacity-50 pointer-events-none flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-medium transition-all">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>上一關</span>
+          </button>
+          
+          <div class="text-xs text-gray-500 hidden sm:block">
+            請選擇選項以改變未來指標能量
+          </div>
+
+          <button id="next-btn" onclick="navigateQuestion(1)" class="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/20 to-orange-500/20 hover:from-amber-500/30 hover:to-orange-500/30 text-amber-200 text-sm font-semibold shadow-lg shadow-amber-500/10 transition-all">
+            <span id="next-btn-text">下一關</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
       </div>
 
-      <!-- 結局主要展示卡片 -->
-      <div id="result-card" class="p-8 rounded-2xl bg-gradient-to-b from-gray-900/90 to-gray-950/90 border border-white/15 shadow-2xl space-y-4 max-w-2xl mx-auto relative">
-        <div id="result-icon" class="text-5xl mb-2 text-blue-400">
-          <i class="fa-solid fa-city"></i>
-        </div>
-        <h3 id="result-title" class="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-emerald-300 to-amber-300">
-          【載入中...】
-        </h3>
-        <div class="w-16 h-1 bg-gradient-to-r from-blue-500 to-emerald-500 mx-auto rounded-full"></div>
-        <p id="result-desc" class="text-base md:text-lg text-gray-200 leading-relaxed font-light px-4">
-          描述加載中...
-        </p>
-      </div>
+      <!-- DASHBOARD ENERGY METERS (RIGHT - 5/12) -->
+      <div class="lg:col-span-5 sticky top-24">
+        <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-6 border-white/15">
+          
+          <div class="flex items-center justify-between border-b border-white/10 pb-4">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="activity" class="w-5 h-5 text-amber-400"></i>
+              <h3 class="text-base font-bold tracking-wide text-white">即時動態能量 Dashboard</h3>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-white/5 text-gray-400 border border-white/10">滿分 5.0</span>
+          </div>
 
-      <!-- 得分總覽與戰情分析 -->
-      <div class="max-w-2xl mx-auto grid grid-cols-3 gap-3 p-4 rounded-xl bg-black/40 border border-white/5">
-        <div class="text-center space-y-1">
-          <div class="text-xs text-blue-400 font-medium">經濟發展</div>
-          <div id="res-score-eco" class="text-lg md:text-xl font-bold font-mono text-white">0 分</div>
-        </div>
-        <div class="text-center space-y-1">
-          <div class="text-xs text-emerald-400 font-medium">環境永續</div>
-          <div id="res-score-env" class="text-lg md:text-xl font-bold font-mono text-white">0 分</div>
-        </div>
-        <div class="text-center space-y-1">
-          <div class="text-xs text-amber-400 font-medium">文化記憶</div>
-          <div id="res-score-mem" class="text-lg md:text-xl font-bold font-mono text-white">0 分</div>
-        </div>
-      </div>
+          <!-- ENERGY BAR 1: ECONOMY -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs sm:text-sm">
+              <span class="flex items-center gap-2 font-semibold text-amber-400">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                經濟發展 (Economy)
+              </span>
+              <span class="font-mono font-bold text-amber-300" id="eco-score-text">0 / 5 (0%)</span>
+            </div>
+            <div class="h-4 w-full bg-black/50 rounded-full p-0.5 border border-white/10 overflow-hidden relative">
+              <div id="eco-bar" class="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full energy-bar-fill glow-gold" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-gray-400">商業活動、科技產業、高階住宿與就業機會</p>
+          </div>
 
-      <!-- 免責聲明提示 -->
-      <p class="text-xs text-gray-500 max-w-xl mx-auto leading-normal">
-        ※ 本展場測驗情境為模擬假設性規劃提案，旨在探討都市發展的多元價值思考，不代表塭仔圳已核定之最終實施方案。
-      </p>
+          <!-- ENERGY BAR 2: ENVIRONMENT -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs sm:text-sm">
+              <span class="flex items-center gap-2 font-semibold text-emerald-400">
+                <i data-lucide="trees" class="w-4 h-4"></i>
+                環境永續 (Environment)
+              </span>
+              <span class="font-mono font-bold text-emerald-300" id="env-score-text">0 / 5 (0%)</span>
+            </div>
+            <div class="h-4 w-full bg-black/50 rounded-full p-0.5 border border-white/10 overflow-hidden relative">
+              <div id="env-bar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full energy-bar-fill glow-emerald" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-gray-400">公園綠地、防洪設施、綠色交通與生態品質</p>
+          </div>
 
-      <!-- 操作按鈕區 -->
-      <div class="pt-4 flex justify-center gap-4">
-        <button onclick="resetQuiz()" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-500 hover:to-teal-500 text-white font-bold tracking-wider shadow-lg shadow-blue-500/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2">
-          <i class="fa-solid fa-rotate-right"></i> 重新選擇 / 重新體驗
-        </button>
+          <!-- ENERGY BAR 3: MEMORY -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs sm:text-sm">
+              <span class="flex items-center gap-2 font-semibold text-purple-400">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+                文化記憶 (Memory)
+              </span>
+              <span class="font-mono font-bold text-purple-300" id="mem-score-text">0 / 5 (0%)</span>
+            </div>
+            <div class="h-4 w-full bg-black/50 rounded-full p-0.5 border border-white/10 overflow-hidden relative">
+              <div id="mem-bar" class="h-full bg-gradient-to-r from-purple-600 to-violet-400 rounded-full energy-bar-fill glow-violet" style="width: 0%;"></div>
+            </div>
+            <p class="text-[11px] text-gray-400">老工廠轉型、歷史聚落保存、大學城與在地文化</p>
+          </div>
+
+          <!-- STATUS CARD -->
+          <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between text-xs text-gray-400">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+              引擎狀態：<span class="text-gray-200" id="engine-status">等待決策輸入...</span>
+            </span>
+            <span id="answered-count-badge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px] font-mono">0/5</span>
+          </div>
+
+        </div>
       </div>
 
     </div>
 
   </main>
 
-  <!-- 展場底部 Footer -->
-  <footer class="glass-panel border-t border-white/10 py-3 px-6 text-center text-xs text-gray-500 flex justify-between items-center max-w-5xl mx-auto w-full my-2 rounded-xl">
-    <span>塭仔圳都市規劃展覽委員會 © Interactive Scoreboard System</span>
-    <span class="hidden md:inline text-gray-600">展場互動體驗系統 (V2.5)</span>
+  <!-- EXHIBITION DISCLAIMER FOOTER -->
+  <footer class="mt-12 border-t border-white/10 bg-black/70 backdrop-blur-md py-6 text-center text-xs text-gray-400 px-4">
+    <div class="max-w-5xl mx-auto space-y-2">
+      <p class="flex items-center justify-center gap-1.5 text-gray-300 font-medium">
+        <i data-lucide="info" class="w-4 h-4 text-amber-400"></i>
+        展覽聲明 Notice
+      </p>
+      <p class="text-gray-400 max-w-3xl mx-auto leading-relaxed">
+        以上五道關卡皆為本展覽團隊設計之假設規劃情境，旨在探討都市開發中多重價值指標的優先順序與平衡，不代表新北市政府或塭仔圳重劃區已核定相關建設方案。
+      </p>
+      <p class="text-gray-400 pt-2 font-mono text-[11px]">
+        © 塭仔圳未來都市展覽團隊 · Exhibition Style Interactive Kiosk System
+      </p>
+    </div>
   </footer>
 
-  <!-- JavaScript 核心程式邏輯 -->
-  <script>
-    // 1. 核心分數變數 (State)
-    let economy = 0;     // 經濟發展
-    let environment = 0; // 環境永續
-    let memory = 0;      // 文化記憶
-    
-    let currentStep = 0; // 當前關卡索引 (0-4)
-    const totalSteps = 5;
+  <!-- OUTCOME MODAL (MUSEUM CERTIFICATE & ANALYSIS) -->
+  <div id="outcome-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl opacity-0 pointer-events-none transition-all duration-500 overflow-y-auto">
+    <div class="max-w-3xl w-full my-8 glass-card rounded-3xl border border-white/20 p-6 sm:p-10 text-gray-100 shadow-2xl relative transform scale-95 transition-all duration-500" id="certificate-card">
+      
+      <!-- Modal Close Button -->
+      <button onclick="closeModal()" class="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white transition-all">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
 
-    // 2. 題庫資料 (5關，題目與選項完全隱藏屬性標籤)
-    const quizData = [
+      <!-- EXHIBITION WATERMARK BADGE -->
+      <div class="text-center space-y-3">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold tracking-widest uppercase">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          塭仔圳都市規劃決策證書
+        </div>
+        <h2 id="outcome-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-white to-purple-300">
+          <!-- City Title -->
+        </h2>
+        <p id="outcome-subtitle" class="text-sm sm:text-base text-gray-300 max-w-xl mx-auto">
+          <!-- City Subtitle -->
+        </p>
+      </div>
+
+      <!-- MAIN RESULTS GRID -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-center border-y border-white/10 py-6">
+        
+        <!-- RADAR / BAR CHART AREA -->
+        <div class="relative flex items-center justify-center p-2 bg-black/40 rounded-2xl border border-white/5 h-64">
+          <canvas id="outcome-chart"></canvas>
+        </div>
+
+        <!-- OUTCOME DESCRIPTION -->
+        <div class="space-y-4 text-left">
+          <h4 class="text-xs uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-4 h-4"></i> 城市發展藍圖解析
+          </h4>
+          <p id="outcome-desc" class="text-sm text-gray-300 leading-relaxed">
+            <!-- Dynamic Description -->
+          </p>
+
+          <div id="outcome-metrics-summary" class="grid grid-cols-3 gap-2 pt-2 text-center">
+            <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <div class="text-xs text-gray-400">經濟</div>
+              <div id="summary-eco" class="text-lg font-bold text-amber-400">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+              <div class="text-xs text-gray-400">環境</div>
+              <div id="summary-env" class="text-lg font-bold text-emerald-400">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
+              <div class="text-xs text-gray-400">文化</div>
+              <div id="summary-mem" class="text-lg font-bold text-purple-400">0</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MODAL ACTIONS -->
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <button onclick="downloadCertificate()" class="flex-1 min-w-[180px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold text-sm shadow-lg shadow-amber-500/20 transition-all">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>下載決策證書 PNG</span>
+        </button>
+
+        <button onclick="resetQuiz()" class="flex-1 min-w-[180px] flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/15 transition-all">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>重新測試決策</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // -------------------------------------------------------------
+    // 1. DATA STRUCTURE: 5 STAGES & OPTIONS WITH INDICATOR VALUES
+    // -------------------------------------------------------------
+    const stages = [
       {
-        stage: "第一關：公七公園的土地利用與綠地規劃",
-        title: "假設你有機會參與塭仔圳「公七公園」的規劃，你會希望這座公園具備哪些功能？",
-        core: "核心問題：如果公七公園的空間與預算有限，你會優先選擇經濟發展、環境永續，還是文化保存？",
+        id: 1,
+        title: "第一關：公七公園的土地利用與綠地規劃",
+        coreQuestion: "核心問題：如果公七公園的空間與預算有限，你會優先選擇經濟發展、環境永續，還是文化保存？",
+        description: "假設你有機會參與塭仔圳「公七公園」的規劃，你會希望這座公園具備哪些功能？觀眾需要從不同的發展方向中做出選擇。",
         options: [
           {
-            label: "選項 A",
-            text: "規劃商業休憩空間，設置咖啡廳、特色市集及餐飲設施，帶動地方經濟。",
-            type: "eco"
+            key: "A",
+            label: "選項 A：規劃商業休憩空間",
+            detail: "設置咖啡廳、特色市集及餐飲設施，帶動地方經濟。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 B",
-            text: "打造生態滯洪公園，增加綠地、親水空間及防洪設施，改善環境品質。",
-            type: "env"
+            key: "B",
+            label: "選項 B：打造生態滯洪公園",
+            detail: "增加綠地、親水空間及防洪設施，改善環境品質。",
+            metric: "environment",
+            metricLabel: "環境永續 +1",
+            colorClass: "border-emerald-500/30 text-emerald-300"
           },
           {
-            label: "選項 C",
-            text: "打造塭仔圳文化記憶公園，設置老工廠故事展示區及歷史介紹設施，保留地方文化。",
-            type: "mem"
+            key: "C",
+            label: "選項 C：打造塭仔圳文化記憶公園",
+            detail: "設置老工廠故事展示區及歷史介紹設施，保留地方文化。",
+            metric: "memory",
+            metricLabel: "文化記憶 +1",
+            colorClass: "border-purple-500/30 text-purple-300"
           }
         ]
       },
       {
-        stage: "第二關：產業轉型與科技園區發展",
-        title: "過去塭仔圳有許多鐵皮工廠，隨著市地重劃推動，未來將逐漸改變原本的產業環境。你認為塭仔圳應該朝哪一種產業方向發展？",
-        core: "核心問題：如果塭仔圳要告別過去鐵皮工廠密集的樣貌，你會希望它成為高科技園區、傳統產業升級區，還是多元產業園區？",
+        id: 2,
+        title: "第二關：產業轉型與科技園區發展",
+        coreQuestion: "核心問題：如果塭仔圳要告別過去鐵皮工廠密集的樣貌，你會希望它成為高科技園區、傳統產業升級區，還是多元產業園區？",
+        description: "過去塭仔圳有許多鐵皮工廠，隨著市地重劃推動，未來將逐漸改變原本的產業環境。觀眾需要決定塭仔圳應該朝哪一種產業方向發展。",
         options: [
           {
-            label: "選項 A",
-            text: "打造類似新竹科學園區的高科技產業園區，吸引科技公司、研發中心及新創企業進駐，增加就業機會。",
-            type: "eco"
+            key: "A",
+            label: "選項 A：高科技產業園區",
+            detail: "打造類似新竹科學園區，吸引科技公司、研發中心及新創企業進駐，增加就業機會。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 B",
-            text: "協助原本的傳統工廠轉型，將過去的鐵皮工廠升級為現代化廠房，保留在地產業並改善工作環境。",
-            type: "mem"
+            key: "B",
+            label: "選項 B：傳統工廠轉型升級",
+            detail: "協助原本的鐵皮工廠升級為現代化廠房，保留在地產業並改善工作環境。",
+            metric: "memory",
+            metricLabel: "文化記憶 +1",
+            colorClass: "border-purple-500/30 text-purple-300"
           },
           {
-            label: "選項 C",
-            text: "打造結合科技、商業及創意產業的複合式園區，設置共享辦公室、創業空間及商業設施。",
-            type: "eco"
+            key: "C",
+            label: "選項 C：複合式產業園區",
+            detail: "打造結合科技、商業及創意產業的園區，設置共享辦公室、創業空間及商業設施。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           }
         ]
       },
       {
-        stage: "第三關：塭仔圳交通建設與輕軌規劃",
-        title: "隨著塭仔圳未來人口增加，交通需求也會提高。你認為應該優先發展哪一種交通方式，讓居民往返新莊、泰山及周邊地區更加方便？",
-        core: "核心問題：如果塭仔圳要應對未來人口增加帶來的交通需求，你會希望它優先發展輕軌系統、拓寬汽機車道路，還是打造多元綠色交通網絡？",
+        id: 3,
+        title: "第三關：塭仔圳交通建設與輕軌規劃",
+        coreQuestion: "核心問題：如果塭仔圳要應對未來人口增加帶來的交通需求，你會希望它優先發展輕軌系統、拓寬汽機車道路，還是打造多元綠色交通網絡？",
+        description: "隨著塭仔圳未來人口增加，交通需求也會提高。觀眾需要決定應該優先發展哪一種交通方式，讓居民往返新莊、泰山及周邊地區更加方便。",
         options: [
           {
-            label: "選項 A",
-            text: "規劃輕軌系統，串聯塭仔圳與周邊捷運站，讓居民搭乘大眾運輸更加方便。",
-            type: "env"
+            key: "A",
+            label: "選項 A：規劃輕軌大眾運輸",
+            detail: "串聯塭仔圳與周邊捷運站，讓居民搭乘大眾運輸更加方便。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 B",
-            text: "拓寬主要道路，增加汽機車通行空間，改善交通壅塞問題。",
-            type: "eco"
+            key: "B",
+            label: "選項 B：拓寬主要道路網絡",
+            detail: "增加汽機車通行空間，改善區域交通壅塞問題。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 C",
-            text: "增加公車路線、自行車道及人行道，讓居民有更多交通選擇。",
-            type: "env"
+            key: "C",
+            label: "選項 C：多元綠色交通網絡",
+            detail: "增加公車路線、自行車道及人行道，讓居民有更多綠色交通選擇。",
+            metric: "environment",
+            metricLabel: "環境永續 +1",
+            colorClass: "border-emerald-500/30 text-emerald-300"
           }
         ]
       },
       {
-        stage: "第四關：住宅開發與大學城規劃",
-        title: "隨著塭仔圳未來都市發展，加上鄰近輔仁大學，你認為這片土地應該優先滿足哪一種居住與生活需求？",
-        core: "核心問題：如果塭仔圳的住宅開發空間有限，你會優先選擇高級住宅、平價住宅，還是大學城？",
+        id: 4,
+        title: "第四關：住宅開發與大學城規劃",
+        coreQuestion: "核心問題：如果塭仔圳的住宅開發空間有限，你會優先選擇高級住宅、平價住宅，還是大學城？",
+        description: "隨著塭仔圳未來都市發展，加上鄰近輔仁大學，觀眾需要思考這片土地應該優先滿足哪一種居住與生活需求。",
         options: [
           {
-            label: "選項 A",
-            text: "興建高級住宅大樓，吸引更多居民入住，帶動地方經濟。",
-            type: "eco"
+            key: "A",
+            label: "選項 A：高級住宅大樓",
+            detail: "興建高級住宅，吸引高消費力居民入住，帶動地方經濟榮景。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 B",
-            text: "增加社會住宅及平價住宅，讓年輕人與一般家庭有更多居住選擇。",
-            type: "env"
+            key: "B",
+            label: "選項 B：社會住宅與平價住宅",
+            detail: "增加社會住宅及平價住宅，讓年輕人與一般家庭有更多居住選擇。",
+            metric: "environment",
+            metricLabel: "環境永續 +1",
+            colorClass: "border-emerald-500/30 text-emerald-300"
           },
           {
-            label: "選項 C",
-            text: "打造輔仁大學周邊的大學城，規劃學生宿舍、平價租屋、書店、咖啡廳及共享學習空間，提供學生更便利的生活環境。",
-            type: "mem"
+            key: "C",
+            label: "選項 C：輔大大學城生活圈",
+            detail: "規劃學生宿舍、平價租屋、書店、咖啡廳及共享學習空間，提供優質文教環境。",
+            metric: "memory",
+            metricLabel: "文化記憶 +1",
+            colorClass: "border-purple-500/30 text-purple-300"
           }
         ]
       },
       {
-        stage: "第五關：公共設施與資源分配",
-        title: "隨著塭仔圳未來人口增加，政府需要規劃更多公共設施，但預算有限無法一次完成。你認為應該優先興建哪一種設施？",
-        core: "核心問題：如果塭仔圳的公共建設預算有限，你會優先選擇商業發展、休閒運動設施，還是文化教育空間？",
+        id: 5,
+        title: "第五關：公共設施與資源分配",
+        coreQuestion: "核心問題：如果塭仔圳的公共建設預算有限，你會優先選擇商業發展、休閒運動設施，還是文化教育空間？",
+        description: "隨著塭仔圳未來人口增加，政府需要規劃更多公共設施，但預算有限，無法一次完成所有建設。觀眾需要決定應該優先興建哪一種設施。",
         options: [
           {
-            label: "選項 A",
-            text: "興建大型購物中心與商業設施，增加消費及就業機會。",
-            type: "eco"
+            key: "A",
+            label: "選項 A：大型購物中心與商業設施",
+            detail: "興建大型購物中心與商業設施，增加消費及就業機會。",
+            metric: "economy",
+            metricLabel: "經濟發展 +1",
+            colorClass: "border-amber-500/30 text-amber-300"
           },
           {
-            label: "選項 B",
-            text: "增加公園、運動中心及休閒空間，提升居民的生活品質。",
-            type: "env"
+            key: "B",
+            label: "選項 B：公園與體育休閒中心",
+            detail: "增加公園、運動中心及休閒空間，提升居民的生活品質與健康。",
+            metric: "environment",
+            metricLabel: "環境永續 +1",
+            colorClass: "border-emerald-500/30 text-emerald-300"
           },
           {
-            label: "選項 C",
-            text: "興建圖書館、社區活動中心及地方文化館，提供居民學習、交流與認識地方歷史的空間。",
-            type: "mem"
+            key: "C",
+            label: "選項 C：圖書館與地方文化館",
+            detail: "興建圖書館、社區活動中心及地方文化館，提供居民學習、交流與認識地方歷史的空間。",
+            metric: "memory",
+            metricLabel: "文化記憶 +1",
+            colorClass: "border-purple-500/30 text-purple-300"
           }
         ]
       }
     ];
 
-    // 3. 六種未來城市結局資料庫
-    const endings = {
-      eco: {
-        title: "【繁華商業副都心】",
-        icon: "fa-solid fa-city text-blue-400",
-        desc: "你的決策極具商業戰略眼光！未來的塭仔圳將以商業發展、科技產業、現代辦公大樓及龐大就業機會為核心特色，吸引大量企業投資與高薪人才進駐，躍升為新北市極具競爭力的新興商業核心副都心。"
-      },
-      env: {
-        title: "【生態宜居城市】",
-        icon: "fa-solid fa-tree text-emerald-400",
-        desc: "你深深關懷自然環境與居民福祉！未來的塭仔圳將以廣闊公園綠地、先進防洪韌性設施、便捷的大眾運輸與低碳生活環境為主要特色，打造人與自然和諧共生的永續優質宜居典範。"
-      },
-      mem: {
-        title: "【文化創新聚落】",
-        icon: "fa-solid fa-masks-theater text-amber-400",
-        desc: "你擁有深厚的人文底蘊與在地關懷！未來的塭仔圳將以地方文化保存、傳統產業升級轉型及新舊居民深度交流為主要特色，在現代都市發展的同時，完美典藏歷史文脈，轉化為獨一無二的文化創新聚落。"
-      },
-      eco_env: {
-        title: "【綠色經濟城市】",
-        icon: "fa-solid fa-leaf text-teal-400",
-        desc: "你成功在發展與環境間找到黃金平衡！兼顧商業產業發展與生態環境保護，推動綠色建築、循環經濟與永續產業，讓經濟成長與高品質的綠色自然生活平行共榮。"
-      },
-      eco_mem: {
-        title: "【文化創生城市】",
-        icon: "fa-solid fa-building-columns text-indigo-400",
-        desc: "你展現了極高明的前瞻整合思維！巧妙結合產業發展、商業活動與地方文化保存，將在地傳統鐵皮工廠與歷史歷史遺跡轉化為城市創新的品牌特色，打造兼具經濟活力與文化風格的創生之城。"
-      },
-      env_mem: {
-        title: "【生態文化城市】",
-        icon: "fa-solid fa-mountain-sun text-lime-400",
-        desc: "你追求生活品質與歷史記憶的和諧流淌！結合公園綠地、親水生態水岸與地方歷史文化空間，打造一個富含自然綠意、同時能隨處感受在地文脈故事的雙重特色生活空間。"
-      },
-      all_balanced: {
-        title: "【全方位永續多元城市】",
-        icon: "fa-solid fa-compass-drafting text-purple-400",
-        desc: "你的思維極具包容性與全面視野！在經濟發展、環境永續與文化記憶三者之間達成了完美的三角平衡，展現塭仔圳未來多元並進、共融共好的極致都市可能性。"
-      }
+    // -------------------------------------------------------------
+    // 2. STATE MANAGEMENT
+    // -------------------------------------------------------------
+    let currentStageIndex = 0;
+    // Store user choices per stage: index -> selectedOptionObj
+    let userSelections = {}; 
+
+    // Score variables
+    let economy = 0;
+    let environment = 0;
+    let memory = 0;
+
+    let chartInstance = null;
+
+    // -------------------------------------------------------------
+    // 3. INITIALIZATION
+    // -------------------------------------------------------------
+    window.onload = function() {
+      lucide.createIcons();
+      initStepDots();
+      renderQuestion();
+      updateEnergyBars();
     };
 
-    // 初始化與更新畫面上動態能量條
-    function updateBars() {
-      // 五題上限最多 5 分，換算百分比
-      const maxPossible = 5;
-      const ecoPct = Math.min(Math.round((economy / maxPossible) * 100), 100);
-      const envPct = Math.min(Math.round((environment / maxPossible) * 100), 100);
-      const memPct = Math.min(Math.round((memory / maxPossible) * 100), 100);
-
-      // DOM 元素更新 (寬度 + 數字)
-      document.getElementById('bar-eco').style.width = ecoPct + '%';
-      document.getElementById('score-eco-text').innerText = `${economy} 分 (${ecoPct}%)`;
-
-      document.getElementById('bar-env').style.width = envPct + '%';
-      document.getElementById('score-env-text').innerText = `${environment} 分 (${envPct}%)`;
-
-      document.getElementById('bar-mem').style.width = memPct + '%';
-      document.getElementById('score-mem-text').innerText = `${memory} 分 (${memPct}%)`;
-    }
-
-    // 渲染當前關卡題目
-    function renderQuestion() {
-      if (currentStep >= totalSteps) {
-        showResult();
-        return;
-      }
-
-      const q = quizData[currentStep];
-
-      // 更新頂部標籤
-      document.getElementById('question-tag').innerText = q.stage;
-      document.getElementById('step-badge').innerText = `關卡 ${currentStep + 1} / ${totalSteps}`;
-      document.getElementById('question-progress').innerHTML = `STAGE <span class="text-white font-bold">${String(currentStep + 1).padStart(2, '0')}</span> / 05`;
-
-      // 更新題目與核心問題
-      document.getElementById('question-title').innerText = q.title;
-      document.getElementById('question-core').innerText = q.core;
-
-      // 渲染選項按鈕
-      const optionsContainer = document.getElementById('options-container');
-      optionsContainer.innerHTML = '';
-
-      q.options.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.className = 'option-card w-full text-left p-5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition duration-300 flex items-start gap-4 group cursor-pointer';
-        
-        btn.innerHTML = `
-          <div class="flex-shrink-0 w-8 h-8 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center justify-center font-mono font-bold group-hover:bg-blue-500 group-hover:text-white transition">
-            ${opt.label.replace('選項 ', '')}
-          </div>
-          <div class="flex-grow pt-0.5">
-            <div class="text-sm md:text-base text-gray-200 font-medium leading-relaxed group-hover:text-white">
-              ${opt.text}
-            </div>
-          </div>
-        `;
-
-        btn.onclick = () => handleSelectOption(opt.type);
-        optionsContainer.appendChild(btn);
+    function initStepDots() {
+      const container = document.getElementById('step-dots-container');
+      container.innerHTML = '';
+      stages.forEach((stg, idx) => {
+        const dot = document.createElement('div');
+        dot.className = `flex-1 h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+          idx === 0 ? 'bg-amber-400 shadow-sm shadow-amber-400' : 'bg-white/10'
+        }`;
+        dot.title = `切換至第 ${idx + 1} 關`;
+        dot.onclick = () => {
+          currentStageIndex = idx;
+          renderQuestion();
+        };
+        container.appendChild(dot);
       });
     }
 
-    // 點擊選項觸發邏輯
-    function handleSelectOption(type) {
-      // 加分邏輯
-      if (type === 'eco') economy += 1;
-      else if (type === 'env') environment += 1;
-      else if (type === 'mem') memory += 1;
-
-      // 即時更新能量條
-      updateBars();
-
-      // 切換下一關 (帶微光過場)
-      const container = document.getElementById('quiz-container');
-      container.style.opacity = '0';
-      container.style.transform = 'translateY(-10px)';
-
-      setTimeout(() => {
-        currentStep++;
-        renderQuestion();
-        container.style.opacity = '1';
-        container.style.transform = 'translateY(0)';
-      }, 300);
-    }
-
-    // 計算最後結局 (分數判定邏輯)
-    function calculateEnding() {
-      const maxScore = Math.max(economy, environment, memory);
-
-      const isEcoMax = economy === maxScore;
-      const isEnvMax = environment === maxScore;
-      const isMemMax = memory === maxScore;
-
-      const maxCount = [isEcoMax, isEnvMax, isMemMax].filter(Boolean).length;
-
-      // 1. 三者同分 (極端情況)
-      if (maxCount === 3) {
-        return endings.all_balanced;
+    // -------------------------------------------------------------
+    // 4. QUESTION RENDERING & SELECTION LOGIC
+    // -------------------------------------------------------------
+    function renderQuestion() {
+      const stg = stages[currentStageIndex];
+      const container = document.getElementById('question-container');
+      
+      // Update Step Dots
+      const dots = document.getElementById('step-dots-container').children;
+      for (let i = 0; i < dots.length; i++) {
+        if (i === currentStageIndex) {
+          dots[i].className = 'flex-1 h-1.5 rounded-full bg-amber-400 shadow-md shadow-amber-400/50 transition-all duration-300';
+        } else if (userSelections[i]) {
+          dots[i].className = 'flex-1 h-1.5 rounded-full bg-emerald-500/80 transition-all duration-300';
+        } else {
+          dots[i].className = 'flex-1 h-1.5 rounded-full bg-white/10 transition-all duration-300';
+        }
       }
 
-      // 2. 雙重最高 (兩項平手)
-      if (maxCount === 2) {
-        if (isEcoMax && isEnvMax) return endings.eco_env;
-        if (isEcoMax && isMemMax) return endings.eco_mem;
-        if (isEnvMax && isMemMax) return endings.env_mem;
+      // Update Header Progress
+      document.getElementById('progress-text').innerText = `${currentStageIndex + 1} / ${stages.length}`;
+
+      // Build Option HTML
+      let optionsHtml = '';
+      stg.options.forEach((opt, optIdx) => {
+        const isSelected = userSelections[currentStageIndex] && userSelections[currentStageIndex].key === opt.key;
+        
+        optionsHtml += `
+          <div onclick="selectOption(${optIdx})" class="glass-card-interactive ${isSelected ? 'glass-card-selected' : ''} p-4 sm:p-5 rounded-2xl cursor-pointer border relative overflow-hidden group">
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-base sm:text-lg text-white group-hover:text-amber-300 transition-colors">${opt.label}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">${opt.detail}</p>
+              </div>
+              <div class="shrink-0 pt-0.5">
+                <span class="inline-block text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border bg-black/40 ${opt.colorClass}">
+                  ${opt.metricLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = `
+        <div class="space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono tracking-widest text-amber-400 uppercase font-bold">Stage 0${stg.id}</span>
+            <span class="text-xs text-gray-400">${userSelections[currentStageIndex] ? '已完成選擇 ✓' : '尚未選擇'}</span>
+          </div>
+
+          <h3 class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">${stg.title}</h3>
+          
+          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed border-l-2 border-amber-500/50 pl-3 py-0.5 bg-amber-500/5 rounded-r-lg">
+            ${stg.description}
+          </p>
+
+          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs sm:text-sm font-medium flex items-start gap-2">
+            <i data-lucide="help-circle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+            <span>${stg.coreQuestion}</span>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            ${optionsHtml}
+          </div>
+        </div>
+      `;
+
+      // Update Nav Buttons
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const nextBtnText = document.getElementById('next-btn-text');
+
+      if (currentStageIndex === 0) {
+        prevBtn.classList.add('opacity-50', 'pointer-events-none');
+      } else {
+        prevBtn.classList.remove('opacity-50', 'pointer-events-none');
       }
 
-      // 3. 單一最高
-      if (isEcoMax) return endings.eco;
-      if (isEnvMax) return endings.env;
-      if (isMemMax) return endings.mem;
+      if (currentStageIndex === stages.length - 1) {
+        nextBtnText.innerText = '結算未來城市';
+      } else {
+        nextBtnText.innerText = '下一關';
+      }
 
-      return endings.all_balanced;
+      lucide.createIcons();
     }
 
-    // 顯示結果頁面
-    function showResult() {
-      document.getElementById('quiz-container').classList.add('hidden');
-      const resultContainer = document.getElementById('result-container');
-      resultContainer.classList.remove('hidden');
+    function selectOption(optionIndex) {
+      const stg = stages[currentStageIndex];
+      const selectedOpt = stg.options[optionIndex];
 
-      const ending = calculateEnding();
+      // Save choice
+      userSelections[currentStageIndex] = selectedOpt;
 
-      // 賦值結果內容
-      document.getElementById('result-title').innerText = ending.title;
-      document.getElementById('result-desc').innerText = ending.desc;
-      document.getElementById('result-icon').className = `text-5xl mb-2 ${ending.icon}`;
-
-      // 得分總覽
-      document.getElementById('res-score-eco').innerText = `${economy} 分`;
-      document.getElementById('res-score-env').innerText = `${environment} 分`;
-      document.getElementById('res-score-mem').innerText = `${memory} 分`;
+      // Recalculate all scores dynamically based on selections
+      recalculateScores();
+      
+      // Re-render question to show selected state
+      renderQuestion();
     }
 
-    // 重新選擇 / 重新體驗
-    function resetQuiz() {
+    function recalculateScores() {
       economy = 0;
       environment = 0;
       memory = 0;
-      currentStep = 0;
 
-      updateBars();
+      Object.values(userSelections).forEach(opt => {
+        if (opt.metric === 'economy') economy += 1;
+        if (opt.metric === 'environment') environment += 1;
+        if (opt.metric === 'memory') memory += 1;
+      });
 
-      document.getElementById('result-container').classList.add('hidden');
-      const quizContainer = document.getElementById('quiz-container');
-      quizContainer.classList.remove('hidden');
-      
-      renderQuestion();
+      updateEnergyBars();
     }
 
-    // 頁面初次載入啟動
-    window.onload = function() {
-      updateBars();
+    function updateEnergyBars() {
+      const maxScore = 5;
+      
+      const ecoPct = Math.min((economy / maxScore) * 100, 100);
+      const envPct = Math.min((environment / maxScore) * 100, 100);
+      const memPct = Math.min((memory / maxScore) * 100, 100);
+
+      // DOM updates
+      document.getElementById('eco-bar').style.width = ecoPct + '%';
+      document.getElementById('env-bar').style.width = envPct + '%';
+      document.getElementById('mem-bar').style.width = memPct + '%';
+
+      document.getElementById('eco-score-text').innerText = `${economy} / 5 (${Math.round(ecoPct)}%)`;
+      document.getElementById('env-score-text').innerText = `${environment} / 5 (${Math.round(envPct)}%)`;
+      document.getElementById('mem-score-text').innerText = `${memory} / 5 (${Math.round(memPct)}%)`;
+
+      const answeredCount = Object.keys(userSelections).length;
+      document.getElementById('answered-count-badge').innerText = `${answeredCount}/5`;
+
+      const statusElem = document.getElementById('engine-status');
+      if (answeredCount === 0) {
+        statusElem.innerText = "等待決策輸入...";
+      } else if (answeredCount < 5) {
+        statusElem.innerText = `進行中 (已完成 ${answeredCount} 關)`;
+      } else {
+        statusElem.innerText = "完成決策！可提交結算";
+      }
+    }
+
+    function navigateQuestion(direction) {
+      if (direction === 1) {
+        if (!userSelections[currentStageIndex]) {
+          showToast("請先點選本關卡的一個規劃選項！");
+          return;
+        }
+
+        if (currentStageIndex < stages.length - 1) {
+          currentStageIndex++;
+          renderQuestion();
+        } else {
+          // Finish and evaluate
+          calculateAndShowOutcome();
+        }
+      } else if (direction === -1) {
+        if (currentStageIndex > 0) {
+          currentStageIndex--;
+          renderQuestion();
+        }
+      }
+    }
+
+    function resetQuiz() {
+      currentStageIndex = 0;
+      userSelections = {};
+      economy = 0;
+      environment = 0;
+      memory = 0;
+      updateEnergyBars();
       renderQuestion();
-    };
+      closeModal();
+    }
+
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-amber-500 text-black font-bold text-xs shadow-xl transition-all duration-300 opacity-0 translate-y-2';
+      toast.innerText = msg;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      }, 50);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    // -------------------------------------------------------------
+    // 5. OUTCOME CALCULATION & MODAL DISPLAY (6 MAIN + TIE OUTCOMES)
+    // -------------------------------------------------------------
+    function calculateAndShowOutcome() {
+      // Metrics: economy, environment, memory
+      let title = "";
+      let subtitle = "";
+      let description = "";
+
+      const maxVal = Math.max(economy, environment, memory);
+      
+      // Check ties and single highests
+      const isEcoMax = economy === maxVal;
+      const isEnvMax = environment === maxVal;
+      const isMemMax = memory === maxVal;
+
+      if (isEcoMax && isEnvMax && isMemMax) {
+        // All 3 equal
+        title = "永續多元共融都市";
+        subtitle = "極致三相平衡：兼具商業活力、綠色生態與歷史底蘊";
+        description = "您的決策展現出極具前瞻力的全方位規劃視野！在塭仔圳的開發藍圖中，您並未盲目傾斜於單一價值，而是完美融匯了商業動能、滯洪綠地與在地傳統文化。這種三維度高調和的都市型態，將成為台灣未來都市重劃的最優典範。";
+      } else if (isEcoMax && isEnvMax) {
+        title = "綠色經濟城市";
+        subtitle = "商業產業發展 ✕ 生態環境保護";
+        description = "您的決策展現出兼顧商業產能與永續生態的平衡智慧！塭仔圳將不只是單純的企業總部或科技園區，更是一座兼具綠能滯洪、繁華商圈與環境韌性的現代化綠色經濟新軸心。";
+      } else if (isEcoMax && isMemMax) {
+        title = "文化創生城市";
+        subtitle = "產業科技升級 ✕ 在地文化保存";
+        description = "您的決策深度融合了在地傳統產業轉型與現代經濟科技！讓歷史老工廠的記憶轉化為新創產業與特色商業的養分，既保有文教與大學城的厚度，又擁有強勁的就業與商業發展動能。";
+      } else if (isEnvMax && isMemMax) {
+        title = "生態文化城市";
+        subtitle = "自然宜居環境 ✕ 歷史記憶傳承";
+        description = "您的決策以人文與自然為核心底蘊！強調高綠覆率親水滯洪公園與人本綠色交通網絡，同時結合老工廠歷史園區與大學城文教空間，創造出高質感、具深厚人文記憶的頂級生態宜居聚落。";
+      } else if (isEcoMax) {
+        title = "繁華商業副都心";
+        subtitle = "極致經濟導向：強勁商業活力與就業轉型";
+        description = "您的決策優先鎖定區域經濟發展與就業轉型！塭仔圳未來將全力發展高科技園區、複合型商業中心與高階住宅設施，躍升為新北市最璀璨繁華的新興商業副都心。";
+      } else if (isEnvMax) {
+        title = "生態宜居城市";
+        subtitle = "極致環境永續：低碳綠能與高韌性自然公園";
+        description = "您的決策將居民的生活品質與氣候韌性放在第一位！以大規模公七公園滯洪綠地、多元綠色路網及社會住宅為核心，打造為遠離塵囂、永續低碳的理想宜居典範。";
+      } else if (isMemMax) {
+        title = "文化創新聚落";
+        subtitle = "極致歷史記憶：在地產業轉型與文教學區生活圈";
+        description = "您的決策展現出對歷史紋理與文教傳承的深刻關懷！尊重大台北黑手鐵皮工廠的發展歷史，透過現代化升級與輔大大學城結合，讓塭仔圳成為富含故事與歷史溫度的文化創新園區。";
+      }
+
+      // Populate Modal Content
+      document.getElementById('outcome-title').innerText = title;
+      document.getElementById('outcome-subtitle').innerText = subtitle;
+      document.getElementById('outcome-desc').innerText = description;
+
+      document.getElementById('summary-eco').innerText = `${economy} 分`;
+      document.getElementById('summary-env').innerText = `${environment} 分`;
+      document.getElementById('summary-mem').innerText = `${memory} 分`;
+
+      // Render Radar/Bar Chart
+      renderOutcomeChart();
+
+      // Show Modal
+      const modal = document.getElementById('outcome-modal');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modal.querySelector('#certificate-card').classList.remove('scale-95');
+      modal.querySelector('#certificate-card').classList.add('scale-100');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('outcome-modal');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      modal.querySelector('#certificate-card').classList.remove('scale-100');
+      modal.querySelector('#certificate-card').classList.add('scale-95');
+    }
+
+    function renderOutcomeChart() {
+      const ctx = document.getElementById('outcome-chart').getContext('2d');
+      
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['經濟發展', '環境永續', '文化記憶'],
+          datasets: [{
+            label: '您的都市指標配比',
+            data: [economy, environment, memory],
+            backgroundColor: 'rgba(245, 158, 11, 0.25)',
+            borderColor: '#f59e0b',
+            borderWidth: 2,
+            pointBackgroundColor: ['#f59e0b', '#10b981', '#a855f7'],
+            pointBorderColor: '#ffffff',
+            pointHoverBackgroundColor: '#ffffff',
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              angleLines: { color: 'rgba(255, 255, 255, 0.15)' },
+              grid: { color: 'rgba(255, 255, 255, 0.1)' },
+              pointLabels: {
+                color: '#e5e7eb',
+                font: { size: 12, weight: 'bold' }
+              },
+              ticks: {
+                display: false,
+                stepSize: 1,
+                beginAtZero: true,
+                max: 5
+              },
+              suggestedMin: 0,
+              suggestedMax: 5
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 6. DOWNLOAD DECISION CERTIFICATE (PNG)
+    // -------------------------------------------------------------
+    function downloadCertificate() {
+      const certElement = document.getElementById('certificate-card');
+      showToast("正在生成高解析度展覽決策證書...");
+
+      html2canvas(certElement, {
+        backgroundColor: '#0a0d14',
+        scale: 2,
+        logging: false,
+        useCORS: true
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `塭仔圳未來都市決策證書-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast("證書已成功下載！");
+      }).catch(err => {
+        console.error(err);
+        showToast("證書下載失敗，請重試");
+      });
+    }
   </script>
 </body>
 </html>
